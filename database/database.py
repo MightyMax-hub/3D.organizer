@@ -120,6 +120,10 @@ def init_database():
                 UNIQUE(year, name),
                 FOREIGN KEY (year) REFERENCES book_years(year) ON DELETE CASCADE
             );
+            CREATE TABLE IF NOT EXISTS platform_chart_colors (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE
+            );
             CREATE TABLE IF NOT EXISTS sales (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 year INTEGER NOT NULL,

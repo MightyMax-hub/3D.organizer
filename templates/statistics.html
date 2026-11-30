@@ -43,7 +43,7 @@
         <strong>{{ order_costs|euro }}</strong>
     </div>
     <div>
-        <span class="metric-label">GEWINN</span>
+        <span class="metric-label">GEWINN NACH AUFTRAGSKOSTEN</span>
         <strong class="{% if profit < 0 %}negative{% else %}positive{% endif %}">{{ profit|euro }}</strong>
     </div>
     <div>
@@ -56,7 +56,7 @@
     </div>
     <div>
         <span class="metric-label">
-            ERGEBNIS NACH AUSGABEN
+            ERGEBNIS (EINNAHMEN − AUSGABEN)
         </span>
             <strong class="{% if result < 0 %}negative{% else %}positive{% endif %}">
                 {{ result|euro }}
@@ -119,41 +119,6 @@
     <p class="empty-note">In diesem Zeitraum gibt es noch keine Buchungen.</p>
     {% endif %}
 </section>
-<section class="panel chart-panel stats-detail-panel">
-    <div class="section-title">
-        <div>
-            <p class="eyebrow">VERKAUFSAKTIVITÄT · ZEITRAUM</p>
-            <h2>Verkäufe nach Tag</h2>
-        </div>
-    </div>
-    <p class="chart-description">Anzahl der Aufträge pro Tag; jeder Monat hat eine eigene Skala. Die Beträge sind Einnahmen ohne Versandkosten.</p>
-    <div class="sales-month-grid">
-        {% for month in sales_months %}
-        <div class="sales-month-card">
-            <div class="sales-month-heading"><h3>{{ month['label'] }}</h3><span>{{ month['count'] }} {{ 'Auftrag' if month['count'] == 1 else 'Aufträge' }} · Skala bis {{ month['max_count'] }}</span></div>
-            <div class="sales-day-chart">
-                {% for day in month['days'] %}
-                <div class="sales-day" title="{{ day['date'].strftime('%d.%m.%Y') }}: {{ day['count'] }} {{ 'Auftrag' if day['count'] == 1 else 'Aufträge' }}, {{ day['income']|euro }}" role="img" aria-label="{{ day['date'].strftime('%d.%m.%Y') }}: {{ day['count'] }} {{ 'Auftrag' if day['count'] == 1 else 'Aufträge' }}, {{ day['income']|euro }}">
-                    <span class="sales-day-bar" style="height: {{ day['count'] / month['max_count'] * 100 }}%"></span>
-                    <small>{{ day['date'].day }}</small>
-                </div>
-                {% endfor %}
-            </div>
-            <details class="sales-day-details">
-                <summary>Tageswerte anzeigen</summary>
-                <table>
-                    <thead><tr><th>Tag</th><th>Aufträge</th><th>Einnahmen</th></tr></thead>
-                    <tbody>
-                        {% for day in month['days'] %}
-                        <tr><td>{{ day['date'].strftime('%d.%m.%Y') }}</td><td>{{ day['count'] }}</td><td>{{ day['income']|euro }}</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </details>
-        </div>
-        {% endfor %}
-    </div>
-</section>
 <div class="stats-breakdowns">
     <section class="panel chart-panel">
         <div class="section-title"><div><p class="eyebrow">EINNAHMEN · ZEITRAUM</p><h2>Verkaufsplattformen</h2></div></div>
@@ -191,4 +156,39 @@
         {% endif %}
     </section>
 </div>
+<section class="panel chart-panel stats-detail-panel">
+    <div class="section-title">
+        <div>
+            <p class="eyebrow">VERKAUFSAKTIVITÄT · ZEITRAUM</p>
+            <h2>Verkäufe nach Tag</h2>
+        </div>
+    </div>
+    <p class="chart-description">Anzahl der Aufträge pro Tag; jeder Monat hat eine eigene Skala. Die Beträge sind Einnahmen ohne Versandkosten.</p>
+    <div class="sales-month-grid">
+        {% for month in sales_months %}
+        <div class="sales-month-card">
+            <div class="sales-month-heading"><h3>{{ month['label'] }}</h3><span>{{ month['count'] }} {{ 'Auftrag' if month['count'] == 1 else 'Aufträge' }} · Skala bis {{ month['max_count'] }}</span></div>
+            <div class="sales-day-chart">
+                {% for day in month['days'] %}
+                <div class="sales-day" title="{{ day['date'].strftime('%d.%m.%Y') }}: {{ day['count'] }} {{ 'Auftrag' if day['count'] == 1 else 'Aufträge' }}, {{ day['income']|euro }}" role="img" aria-label="{{ day['date'].strftime('%d.%m.%Y') }}: {{ day['count'] }} {{ 'Auftrag' if day['count'] == 1 else 'Aufträge' }}, {{ day['income']|euro }}">
+                    <span class="sales-day-bar" style="height: {{ day['count'] / month['max_count'] * 100 }}%"></span>
+                    <small>{{ day['date'].day }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            <details class="sales-day-details">
+                <summary>Tageswerte anzeigen</summary>
+                <table>
+                    <thead><tr><th>Tag</th><th>Aufträge</th><th>Einnahmen</th></tr></thead>
+                    <tbody>
+                        {% for day in month['days'] %}
+                        <tr><td>{{ day['date'].strftime('%d.%m.%Y') }}</td><td>{{ day['count'] }}</td><td>{{ day['income']|euro }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </details>
+        </div>
+        {% endfor %}
+    </div>
+</section>
 {% endblock %}

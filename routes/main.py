@@ -21,6 +21,42 @@ def money(value):
     return f"{float(value or 0):,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def platform_name(value):
+    return value.strip() or "Ohne Plattform"
+
+
+def platform_chart_colors(connection):
+    existing = {row["name"] for row in connection.execute("SELECT name FROM platform_chart_colors")}
+    names = {platform_name(row["platform"]) for row in connection.execute("SELECT DISTINCT platform FROM sales")}
+    new_names = sorted(names - existing, key=lambda name: (name.casefold(), name))
+    connection.executemany("INSERT OR IGNORE INTO platform_chart_colors (name) VALUES (?)",
+                           [(name,) for name in new_names])
+    ids = {row["name"]: row["id"] for row in connection.execute(
+        "SELECT id, name FROM platform_chart_colors WHERE name IN ('Etsy', 'Facebook')"
+    )}
+    if len(ids) == 2:
+        marker = connection.execute(
+            "INSERT OR IGNORE INTO settings (key, value) VALUES ('platform_colors_etsy_facebook_swapped', '1')"
+        )
+        if marker.rowcount:
+            temporary_id = connection.execute(
+                "SELECT MIN(0, MIN(id)) - 1 FROM platform_chart_colors"
+            ).fetchone()[0]
+            connection.execute("UPDATE platform_chart_colors SET id=? WHERE name='Etsy'", (temporary_id,))
+            connection.execute("UPDATE platform_chart_colors SET id=? WHERE name='Facebook'", (ids["Etsy"],))
+            connection.execute("UPDATE platform_chart_colors SET id=? WHERE name='Etsy'", (ids["Facebook"],))
+    colors = {}
+    for row in connection.execute("SELECT id, name FROM platform_chart_colors"):
+        index = row["id"] - 1
+        if index < len(CHART_COLORS):
+            color = CHART_COLORS[index]
+        else:
+            hue = (25 + (index - len(CHART_COLORS)) * 137.507764) % 360
+            color = f"hsl({hue:.6f}, 65%, 65%)"
+        colors[row["name"]] = color
+    return colors
+
+
 def printer_hourly_cost(connection, printer_id):
     printer = connection.execute("SELECT * FROM printers WHERE id = ?", (printer_id,)).fetchone()
     if printer is None:
@@ -1482,7 +1518,7 @@ def statistics(year):
             day_total = daily_sales.setdefault(order["date"], {"count": 0, "income": 0.0})
             day_total["count"] += 1
             day_total["income"] += financials["income"]
-            platform = order["platform"].strip() or "Ohne Plattform"
+            platform = platform_name(order["platform"])
             platform_total = platform_totals.setdefault(platform, {"count": 0, "income": 0.0})
             platform_total["count"] += 1
             platform_total["income"] += financials["income"]
@@ -1506,6 +1542,7 @@ def statistics(year):
             key if view == "daily" else f"{key}-01").strftime("%d.%m" if view == "daily" else "%m"), **values}
             for key, values in sorted(period_totals.items())]
         available_years = years(connection)
+        colors_by_platform = platform_chart_colors(connection)
     sales_months = []
     month = date(start_date.year, start_date.month, 1)
     while month <= end_date:
@@ -1525,9 +1562,9 @@ def statistics(year):
     platforms = []
     stops = []
     cumulative = 0.0
-    for index, (name, values) in enumerate(sorted(
-            platform_totals.items(), key=lambda item: (-item[1]["income"], item[0].casefold()))):
-        color = CHART_COLORS[index % len(CHART_COLORS)]
+    for name, values in sorted(
+            platform_totals.items(), key=lambda item: (-item[1]["income"], item[0].casefold())):
+        color = colors_by_platform[name]
         percentage = values["income"] / income * 100 if income else 0
         if percentage:
             stops.append(f"{color} {cumulative:.6f}% {cumulative + percentage:.6f}%")
@@ -1536,7 +1573,7 @@ def statistics(year):
     expense_breakdown = [{"name": name, "amount": amount}
                          for name, amount in sorted(expense_groups.items(), key=lambda item: (-item[1], item[0].casefold()))]
     profit = income - order_costs
-    result = profit - expense_total
+    result = income - expense_total
     max_value = max([max(row["income"], row["expenses"])
                      for row in month_rows] + [1])
     return render_template("statistics.html", year=year, years=available_years, months=month_rows,
