@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import date, timedelta
 from pathlib import Path
 import uuid
@@ -12,6 +13,8 @@ main = Blueprint("main", __name__)
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 MONTH_NAMES = ("Januar", "Februar", "März", "April", "Mai", "Juni",
                "Juli", "August", "September", "Oktober", "November", "Dezember")
+CHART_COLORS = ("#82d8a1", "#77b7d8", "#e7bb72", "#bc9ce4", "#ef827b",
+                "#8ccfc6", "#d695ba", "#a9b879")
 
 
 def money(value):
@@ -389,6 +392,7 @@ def invoice_settings_page():
             return redirect(url_for("main.invoice_settings_page"))
         fields = {
             "invoice_vendor_name": request.form.get("vendor_name", "").strip(),
+            "invoice_vendor_company": request.form.get("vendor_company", "").strip(),
             "invoice_vendor_address": request.form.get("vendor_address", "").strip(),
             "invoice_vendor_phone": request.form.get("vendor_phone", "").strip(),
             "invoice_vendor_email": request.form.get("vendor_email", "").strip(),
@@ -1450,13 +1454,10 @@ def statistics(year):
         end = end_date.isoformat()
     year_start = date(year, 1, 1)
     year_end = min(date(year, 12, 31), today) if year == today.year else date(year, 12, 31)
-    start_date = max(start_date, year_start)
-    end_date = min(end_date, year_end)
+    start_date = min(max(start_date, year_start), year_end)
+    end_date = min(max(end_date, year_start), year_end)
     start = start_date.isoformat()
     end = end_date.isoformat()
-    if year == today.year and end_date > today:
-        end_date = today
-        end = end_date.isoformat()
     if start_date > end_date:
         start_date, end_date = end_date, start_date
         start, end = start_date.isoformat(), end_date.isoformat()
@@ -1465,22 +1466,35 @@ def statistics(year):
             "SELECT * FROM sales WHERE year=? AND date BETWEEN ? AND ?", (year, start, end)
         ).fetchall()
         expense_rows = connection.execute(
-            "SELECT date, amount FROM expenses WHERE year=? AND date BETWEEN ? AND ?", (year, start, end)
+            """SELECT e.date, e.amount, g.name AS group_name FROM expenses e
+            JOIN expense_groups g ON g.id=e.group_id
+            WHERE e.year=? AND e.date BETWEEN ? AND ?""", (year, start, end)
         ).fetchall()
         period_totals = {}
+        daily_sales = {}
+        platform_totals = {}
         income = 0.0
         order_costs = 0.0
         for order in order_rows:
             financials = sale_financials(connection, order)
             income += financials["income"]
             order_costs += financials["costs"]
+            day_total = daily_sales.setdefault(order["date"], {"count": 0, "income": 0.0})
+            day_total["count"] += 1
+            day_total["income"] += financials["income"]
+            platform = order["platform"].strip() or "Ohne Plattform"
+            platform_total = platform_totals.setdefault(platform, {"count": 0, "income": 0.0})
+            platform_total["count"] += 1
+            platform_total["income"] += financials["income"]
             period_key = order["date"] if view == "daily" else order["date"][:7]
             period = period_totals.setdefault(period_key,
                                               {"income": 0.0, "expenses": 0.0})
             period["income"] += financials["income"]
         expense_total = 0.0
+        expense_groups = {}
         for item in expense_rows:
             expense_total += item["amount"]
+            expense_groups[item["group_name"]] = expense_groups.get(item["group_name"], 0) + item["amount"]
             period_key = item["date"] if view == "daily" else item["date"][:7]
             period_totals.setdefault(period_key, {"income": 0.0, "expenses": 0.0})["expenses"] += item["amount"]
         if view == "daily":
@@ -1492,6 +1506,35 @@ def statistics(year):
             key if view == "daily" else f"{key}-01").strftime("%d.%m" if view == "daily" else "%m"), **values}
             for key, values in sorted(period_totals.items())]
         available_years = years(connection)
+    sales_months = []
+    month = date(start_date.year, start_date.month, 1)
+    while month <= end_date:
+        last_day = date(month.year, month.month, monthrange(month.year, month.month)[1])
+        first = max(month, start_date)
+        last = min(last_day, end_date)
+        days = []
+        day = first
+        while day <= last:
+            values = daily_sales.get(day.isoformat(), {"count": 0, "income": 0.0})
+            days.append({"date": day, **values})
+            day += timedelta(days=1)
+        sales_months.append({"label": f"{MONTH_NAMES[month.month - 1]} {month.year}",
+                             "days": days, "count": sum(item["count"] for item in days),
+                             "max_count": max([item["count"] for item in days] + [1])})
+        month = last_day + timedelta(days=1)
+    platforms = []
+    stops = []
+    cumulative = 0.0
+    for index, (name, values) in enumerate(sorted(
+            platform_totals.items(), key=lambda item: (-item[1]["income"], item[0].casefold()))):
+        color = CHART_COLORS[index % len(CHART_COLORS)]
+        percentage = values["income"] / income * 100 if income else 0
+        if percentage:
+            stops.append(f"{color} {cumulative:.6f}% {cumulative + percentage:.6f}%")
+        cumulative += percentage
+        platforms.append({"name": name, **values, "color": color, "percentage": percentage})
+    expense_breakdown = [{"name": name, "amount": amount}
+                         for name, amount in sorted(expense_groups.items(), key=lambda item: (-item[1], item[0].casefold()))]
     profit = income - order_costs
     result = profit - expense_total
     max_value = max([max(row["income"], row["expenses"])
@@ -1499,7 +1542,9 @@ def statistics(year):
     return render_template("statistics.html", year=year, years=available_years, months=month_rows,
                            start=start, end=end, income=income, order_costs=order_costs,
                            profit=profit, result=result, expense=expense_total,
-                           sale_count=len(order_rows), max_value=max_value, view=view)
+                           sale_count=len(order_rows), max_value=max_value, view=view,
+                           sales_months=sales_months, platforms=platforms,
+                           platform_gradient=", ".join(stops), expense_breakdown=expense_breakdown)
 
 
 @main.route("/years/<int:year>/export-euer.pdf")
@@ -1645,15 +1690,16 @@ def invoice(sale_id):
                       preserveAspectRatio=True, anchor="sw", mask="auto")
     seller_width = width - 52 - (48 + logo_width + 12) if logo_width else width - 104
     vendor_sections = [
-        (settings.get("invoice_vendor_name", ""), 10),
-        *[(line, 10) for line in settings.get("invoice_vendor_address", "").splitlines()],
-        (settings.get("invoice_vendor_phone", ""), 10),
-        (settings.get("invoice_vendor_email", ""), 10),
+        (settings.get("invoice_vendor_company", ""), 10, True),
+        (settings.get("invoice_vendor_name", ""), 10, False),
+        *[(line, 10, True) for line in settings.get("invoice_vendor_address", "").splitlines()],
+        (settings.get("invoice_vendor_phone", ""), 10, True),
+        (settings.get("invoice_vendor_email", ""), 10, True),
     ]
     vendor_lines = [
         (wrapped, font_size)
-        for line, font_size in vendor_sections if line
-        for wrapped in ([line] if line == settings.get("invoice_vendor_name", "") else simpleSplit(line, "Helvetica", font_size, seller_width))
+        for line, font_size, wrap in vendor_sections if line
+        for wrapped in (simpleSplit(line, "Helvetica", font_size, seller_width) if wrap else [line])
     ]
     vendor_y = height - 93
     for line, font_size in vendor_lines:

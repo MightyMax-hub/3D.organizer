@@ -119,4 +119,76 @@
     <p class="empty-note">In diesem Zeitraum gibt es noch keine Buchungen.</p>
     {% endif %}
 </section>
+<section class="panel chart-panel stats-detail-panel">
+    <div class="section-title">
+        <div>
+            <p class="eyebrow">VERKAUFSAKTIVITÄT · ZEITRAUM</p>
+            <h2>Verkäufe nach Tag</h2>
+        </div>
+    </div>
+    <p class="chart-description">Anzahl der Aufträge pro Tag; jeder Monat hat eine eigene Skala. Die Beträge sind Einnahmen ohne Versandkosten.</p>
+    <div class="sales-month-grid">
+        {% for month in sales_months %}
+        <div class="sales-month-card">
+            <div class="sales-month-heading"><h3>{{ month['label'] }}</h3><span>{{ month['count'] }} {{ 'Auftrag' if month['count'] == 1 else 'Aufträge' }} · Skala bis {{ month['max_count'] }}</span></div>
+            <div class="sales-day-chart">
+                {% for day in month['days'] %}
+                <div class="sales-day" title="{{ day['date'].strftime('%d.%m.%Y') }}: {{ day['count'] }} {{ 'Auftrag' if day['count'] == 1 else 'Aufträge' }}, {{ day['income']|euro }}" role="img" aria-label="{{ day['date'].strftime('%d.%m.%Y') }}: {{ day['count'] }} {{ 'Auftrag' if day['count'] == 1 else 'Aufträge' }}, {{ day['income']|euro }}">
+                    <span class="sales-day-bar" style="height: {{ day['count'] / month['max_count'] * 100 }}%"></span>
+                    <small>{{ day['date'].day }}</small>
+                </div>
+                {% endfor %}
+            </div>
+            <details class="sales-day-details">
+                <summary>Tageswerte anzeigen</summary>
+                <table>
+                    <thead><tr><th>Tag</th><th>Aufträge</th><th>Einnahmen</th></tr></thead>
+                    <tbody>
+                        {% for day in month['days'] %}
+                        <tr><td>{{ day['date'].strftime('%d.%m.%Y') }}</td><td>{{ day['count'] }}</td><td>{{ day['income']|euro }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </details>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+<div class="stats-breakdowns">
+    <section class="panel chart-panel">
+        <div class="section-title"><div><p class="eyebrow">EINNAHMEN · ZEITRAUM</p><h2>Verkaufsplattformen</h2></div></div>
+        <p class="chart-description">Anteil an den Einnahmen ohne Versandkosten.</p>
+        {% if platforms %}
+        <div class="platform-breakdown">
+            <div class="platform-donut{% if not income %} finance-donut-empty{% endif %}" {% if income %}style="background: conic-gradient({{ platform_gradient }});"{% endif %} role="img" aria-label="Einnahmen nach Verkaufsplattform; Werte in der Liste"></div>
+            <div class="breakdown-list">
+                {% for platform in platforms %}
+                <div class="breakdown-row">
+                    <i style="background: {{ platform['color'] }}" aria-hidden="true"></i>
+                    <span>{{ platform['name'] }} <small>{{ platform['count'] }} {{ 'Auftrag' if platform['count'] == 1 else 'Aufträge' }} · {{ '%.1f'|format(platform['percentage'])|replace('.', ',') }} %</small></span>
+                    <strong>{{ platform['income']|euro }}</strong>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <p class="empty-note">Keine Verkäufe in diesem Zeitraum.</p>
+        {% endif %}
+    </section>
+    <section class="panel chart-panel">
+        <div class="section-title"><div><p class="eyebrow">AUSGABEN · ZEITRAUM</p><h2>Ausgaben nach Kategorie</h2></div></div>
+        {% if expense_breakdown %}
+        <div class="expense-breakdown">
+            {% for group in expense_breakdown %}
+            <div class="expense-breakdown-row">
+                <div><span>{{ group['name'] }}</span><strong>{{ group['amount']|euro }}</strong></div>
+                <div class="expense-track"><span style="width: {{ group['amount'] / expense * 100 if expense else 0 }}%"></span></div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty-note">Keine Ausgaben in diesem Zeitraum.</p>
+        {% endif %}
+    </section>
+</div>
 {% endblock %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "chart_macros.html" import finance_donut %}
 {% block title %}Übersicht {{ year }}{% endblock %}
 {% block content %}
 <section class="page-heading overview-heading">
@@ -24,6 +25,7 @@
 </section>
 <section class="ledger-hero" aria-label="Finanzübersicht">
     <div class="hero-net">
+        <div class="hero-net-content">
         <span class="metric-label">
             BILANZ {{ year }}
         </span>
@@ -32,6 +34,11 @@
         </strong><span class="net-caption">
             Einnahmen abzüglich Ausgaben
         </span></div>
+        <div class="hero-chart">
+            {{ finance_donut(income, expenses, 'Finanzverhältnis ' ~ year) }}
+            <span><span class="positive">●</span> Einnahmen<br><span class="negative">●</span> Ausgaben</span>
+        </div>
+    </div>
     <div class="hero-flow">
         <div>
             <span class="metric-label">
@@ -172,6 +179,7 @@
                 <a class="year-export" href="{{ url_for('main.export_euer', year=item['year']) }}" title="EÜR {{ item['year'] }} exportieren" aria-label="EÜR {{ item['year'] }} exportieren">
                     ↓
                 </a>
+                {{ finance_donut(item['income'], item['expenses'], 'Finanzverhältnis ' ~ item['year'], true) }}
             </span>
             <span>
                 {{ item['income']|euro }}
@@ -190,6 +198,7 @@
             <strong>{{ overall_expenses|euro }}</strong>
             <strong class="{% if overall_income-overall_expenses < 0 %}negative{% else %}positive{% endif %}">{{ (overall_income-overall_expenses)|euro }}</strong>
         </div>
+        </section>
     </div>
 </div>
 <section class="panel model-summary">

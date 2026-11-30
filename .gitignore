@@ -7,3 +7,4 @@ data/model_images/
 data/uploads/
 import_sales.py
 import_models.py
+tests/

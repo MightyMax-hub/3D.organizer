@@ -1,0 +1,7 @@
+{% macro finance_donut(income, expenses, label, small=false) %}
+{% set total = income + expenses %}
+<span class="finance-donut{% if small %} finance-donut-small{% endif %}{% if not total %} finance-donut-empty{% endif %}"
+      {% if total %}style="--income-share: {{ income / total * 100 }}%;"{% endif %}
+      role="img" aria-label="{{ label }}: Einnahmen {{ income|euro }}, Ausgaben {{ expenses|euro }}">
+</span>
+{% endmacro %}

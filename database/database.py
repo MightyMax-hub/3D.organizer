@@ -218,7 +218,7 @@ def init_database():
         connection.executemany(
             "INSERT OR IGNORE INTO settings (key, value) VALUES (?, '')",
             [(key,) for key in (
-                "site_logo", "invoice_logo", "invoice_vendor_name", "invoice_vendor_address",
+                "site_logo", "invoice_logo", "invoice_vendor_name", "invoice_vendor_company", "invoice_vendor_address",
                 "invoice_vendor_phone", "invoice_vendor_email", "invoice_payment_info",
                 "invoice_payment_bank", "invoice_payment_iban", "invoice_payment_bic",
                 "invoice_tax_number", "invoice_economic_id", "invoice_additional_text",

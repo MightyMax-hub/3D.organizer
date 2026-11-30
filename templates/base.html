@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#101211">
-    <title>{% block title %}Übersicht{% endblock %} · TornScilt Werkstatt</title>
+    <title>{% block title %}Übersicht{% endblock %} · 3D Werkstatt</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -30,7 +31,7 @@
         {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
     {% endwith %}
     <main>{% block content %}{% endblock %}</main>
-    <footer class="footer"><span>TORNSCILT · 3D DRUCK ORGANISATION</span><span>Lokales Netzwerk · SQLite</span></footer>
+    <footer class="footer"><span>3D DRUCK ORGANISATION</span><span>Lokales Netzwerk · SQLite</span></footer>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>

@@ -10,7 +10,8 @@
     <label class="field-label">Rechnungslogo hochladen<input name="invoice_logo_upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
     <div class="form-divider"><span>ANBIETER</span></div>
     <div class="form-grid">
-        <label class="field-label">Name / Firma<input name="vendor_name" value="{{ settings['invoice_vendor_name'] }}"></label>
+        <label class="field-label">Firma<input name="vendor_company" value="{{ settings['invoice_vendor_company'] }}"></label>
+        <label class="field-label">Name<input name="vendor_name" value="{{ settings['invoice_vendor_name'] }}"></label>
         <label class="field-label">Telefonnummer<input name="vendor_phone" type="tel" value="{{ settings['invoice_vendor_phone'] }}"></label>
         <label class="field-label">E-Mail-Adresse<input name="vendor_email" type="email" value="{{ settings['invoice_vendor_email'] }}"></label>
         <label class="field-label">Adresse<textarea name="vendor_address" rows="3">{{ settings['invoice_vendor_address'] }}</textarea></label>
